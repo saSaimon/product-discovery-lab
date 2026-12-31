@@ -1,0 +1,24 @@
+name: Synthetic product analysis verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Regenerate deterministic inputs and validate calculations
+        run: |
+          python -B generate_data.py
+          python -B analyze.py
+          git diff --exit-code -- data/workspaces.csv data/events.csv data/feedback.csv evidence/analysis.json evidence/rice-results.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-product-discovery-evidence
+          path: |
+            evidence/
+            index.html
+          retention-days: 3
